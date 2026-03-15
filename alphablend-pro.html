@@ -1,0 +1,591 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="theme-color" content="#060B16">
+<meta name="description" content="AlphaBlend Pro — Multi-Strategy Trading Capital Allocator for Retail Traders">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="AlphaBlend">
+<title>AlphaBlend Pro</title>
+<link rel="manifest" href="data:application/manifest+json,{%22name%22:%22AlphaBlend%20Pro%22,%22short_name%22:%22AlphaBlend%22,%22start_url%22:%22.%22,%22display%22:%22standalone%22,%22background_color%22:%22%23060B16%22,%22theme_color%22:%22%23060B16%22,%22icons%22:[{%22src%22:%22data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 192 192'%3E%3Crect width='192' height='192' rx='32' fill='%23060B16'/%3E%3Ctext x='96' y='128' font-size='96' text-anchor='middle' fill='%2300D4FF'%3E%CE%B1%3C/text%3E%3C/svg%3E%22,%22sizes%22:%22192x192%22,%22type%22:%22image/svg+xml%22}]}">
+<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.js"></script>
+<style>
+:root {
+  --bg:     #060B16;
+  --bg2:    #0D1526;
+  --bg3:    #121D30;
+  --bg4:    #172238;
+  --cyan:   #00D4FF;
+  --cyan2:  #00A8CC;
+  --green:  #00E676;
+  --amber:  #FFB300;
+  --red:    #FF4D6A;
+  --purple: #A78BFA;
+  --text:   #E8EDF5;
+  --muted:  #5A6A85;
+  --border: rgba(0,212,255,0.12);
+  --border2:rgba(0,212,255,0.28);
+  --glow:   0 0 20px rgba(0,212,255,0.15);
+}
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+html,body{height:100%;overflow-x:hidden}
+body{background:var(--bg);color:var(--text);font-family:'Outfit',sans-serif;min-height:100vh;overscroll-behavior:none}
+.mono{font-family:'JetBrains Mono',monospace}
+
+/* GRID BG */
+body::before{content:'';position:fixed;inset:0;background-image:linear-gradient(rgba(0,212,255,0.03) 1px,transparent 1px),linear-gradient(90deg,rgba(0,212,255,0.03) 1px,transparent 1px);background-size:40px 40px;pointer-events:none;z-index:0}
+
+/* INSTALL BANNER */
+#install-banner{display:none;position:fixed;bottom:0;left:0;right:0;background:var(--bg2);border-top:1px solid var(--border2);padding:14px 20px;z-index:999;align-items:center;justify-content:space-between;gap:12px;backdrop-filter:blur(10px)}
+#install-banner.show{display:flex}
+#install-banner p{font-size:13px;color:var(--text)}
+#install-banner p span{color:var(--cyan);font-weight:600}
+.install-btn{background:rgba(0,212,255,0.15);border:1px solid var(--cyan);border-radius:8px;color:var(--cyan);font-family:'Outfit',sans-serif;font-size:13px;font-weight:600;padding:8px 20px;cursor:pointer;white-space:nowrap;transition:all .2s}
+.install-btn:hover{background:rgba(0,212,255,0.25)}
+.dismiss-x{background:transparent;border:none;color:var(--muted);font-size:20px;cursor:pointer;line-height:1}
+
+/* OFFLINE */
+#offline-bar{display:none;background:rgba(255,179,0,0.12);border-bottom:1px solid rgba(255,179,0,0.3);padding:7px 20px;font-size:12px;color:var(--amber);text-align:center;position:relative;z-index:10}
+#offline-bar.show{display:block}
+
+/* HEADER */
+.header{background:rgba(13,21,38,0.95);border-bottom:1px solid var(--border);padding:0 20px;display:flex;align-items:center;justify-content:space-between;height:60px;position:sticky;top:0;z-index:100;backdrop-filter:blur(12px)}
+.logo-wrap{display:flex;align-items:center;gap:10px}
+.logo-icon{width:34px;height:34px;background:linear-gradient(135deg,rgba(0,212,255,0.2),rgba(0,230,118,0.2));border:1px solid var(--border2);border-radius:8px;display:flex;align-items:center;justify-content:center;font-size:18px;font-weight:700;color:var(--cyan)}
+.logo-text{font-size:18px;font-weight:700;letter-spacing:1px;background:linear-gradient(90deg,var(--cyan),var(--green));-webkit-background-clip:text;-webkit-text-fill-color:transparent}
+.logo-sub{font-size:10px;color:var(--muted);letter-spacing:1.5px;text-transform:uppercase;margin-top:1px}
+.header-right{display:flex;gap:8px;align-items:center}
+.hbadge{background:rgba(0,212,255,0.08);border:1px solid var(--border);color:var(--cyan);font-size:11px;padding:4px 10px;border-radius:20px;font-family:'JetBrains Mono',monospace;white-space:nowrap}
+.live-dot{width:7px;height:7px;border-radius:50%;background:var(--green);display:inline-block;margin-right:5px;animation:blink 2s infinite}
+@keyframes blink{0%,100%{opacity:1}50%{opacity:.3}}
+
+/* TABS */
+.tabs{background:rgba(13,21,38,0.9);border-bottom:1px solid var(--border);display:flex;padding:0 20px;overflow-x:auto;position:sticky;top:60px;z-index:99;backdrop-filter:blur(12px);scrollbar-width:none}
+.tabs::-webkit-scrollbar{display:none}
+.tab{padding:14px 18px;font-size:13px;font-weight:500;cursor:pointer;border-bottom:2px solid transparent;color:var(--muted);transition:all .2s;white-space:nowrap;letter-spacing:.3px}
+.tab.active{color:var(--cyan);border-bottom-color:var(--cyan)}
+.tab:hover:not(.active){color:var(--text)}
+
+/* PAGES */
+.page{padding:20px;display:none;position:relative;z-index:1;padding-bottom:100px;max-width:1200px;margin:0 auto}
+.page.active{display:block}
+
+/* SECTION TITLE */
+.sec-title{font-size:10px;text-transform:uppercase;letter-spacing:2px;color:var(--muted);margin-bottom:14px;font-weight:500;display:flex;align-items:center;gap:8px}
+.sec-title::after{content:'';flex:1;height:1px;background:var(--border)}
+
+/* RISK ALERTS */
+.alert-bar{display:none;background:rgba(255,77,106,0.1);border:1px solid rgba(255,77,106,0.35);border-radius:10px;padding:12px 16px;margin-bottom:16px;font-size:13px;color:var(--red);gap:10px;align-items:flex-start}
+.alert-bar.show{display:flex}
+.alert-bar ul{margin:4px 0 0 16px;line-height:1.8}
+
+/* STRATEGY GRID */
+.strategy-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(270px,1fr));gap:14px;margin-bottom:20px}
+.sc{background:var(--bg2);border:1px solid var(--border);border-radius:14px;padding:16px;transition:border-color .2s,box-shadow .2s;position:relative;overflow:hidden}
+.sc::before{content:'';position:absolute;top:0;left:0;right:0;height:2px;background:linear-gradient(90deg,var(--cyan),var(--green));opacity:0;transition:opacity .2s}
+.sc.on{border-color:rgba(0,212,255,0.35);box-shadow:var(--glow)}
+.sc.on::before{opacity:1}
+.sc.off{opacity:.45}
+.sc-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:14px}
+.sc-name{background:transparent;border:none;color:var(--text);font-family:'Outfit',sans-serif;font-weight:600;font-size:14px;width:65%;outline:none}
+.sc-name:focus{border-bottom:1px solid var(--cyan)}
+.tog-wrap{display:flex;align-items:center;gap:6px}
+.tog{position:relative;width:38px;height:21px}
+.tog input{opacity:0;width:0;height:0}
+.tog-s{position:absolute;cursor:pointer;inset:0;background:#1e2d45;border-radius:21px;transition:.3s}
+.tog-s:before{position:absolute;content:'';height:15px;width:15px;left:3px;bottom:3px;background:#3a4d65;border-radius:50%;transition:.3s}
+input:checked+.tog-s{background:rgba(0,212,255,0.25)}
+input:checked+.tog-s:before{transform:translateX(17px);background:var(--cyan)}
+.frow{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:10px}
+.fg{display:flex;flex-direction:column;gap:5px}
+.fg label{font-size:10px;color:var(--muted);letter-spacing:.8px;text-transform:uppercase}
+.fg input,.fg select{background:var(--bg);border:1px solid var(--border);border-radius:7px;color:var(--text);font-family:'JetBrains Mono',monospace;font-size:12px;padding:8px 10px;outline:none;transition:border-color .2s;-webkit-appearance:none;width:100%}
+.fg input:focus,.fg select:focus{border-color:var(--cyan)}
+.fg select option{background:var(--bg2)}
+.score-badge{position:absolute;top:14px;right:52px;font-size:10px;font-weight:600;padding:3px 8px;border-radius:10px;font-family:'JetBrains Mono',monospace}
+.score-A{background:rgba(0,230,118,0.15);color:var(--green);border:1px solid rgba(0,230,118,0.3)}
+.score-B{background:rgba(0,212,255,0.12);color:var(--cyan);border:1px solid rgba(0,212,255,0.25)}
+.score-C{background:rgba(255,179,0,0.12);color:var(--amber);border:1px solid rgba(255,179,0,0.25)}
+.score-D{background:rgba(255,77,106,0.12);color:var(--red);border:1px solid rgba(255,77,106,0.25)}
+.riskbar{display:flex;gap:3px;margin-top:5px}
+.rdot{height:5px;border-radius:3px;flex:1;background:var(--bg4);transition:background .2s}
+
+/* FORMULA PANEL */
+.formula-panel{background:var(--bg2);border:1px solid var(--border);border-radius:14px;padding:18px;margin-bottom:20px}
+.fgrid{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-bottom:18px}
+.fbtn{background:var(--bg);border:1px solid var(--border);border-radius:10px;padding:13px 10px;cursor:pointer;transition:all .2s;text-align:center}
+.fbtn.sel{border-color:var(--cyan);background:rgba(0,212,255,0.07);box-shadow:0 0 12px rgba(0,212,255,0.1)}
+.fbtn:hover:not(.sel){border-color:rgba(0,212,255,0.35)}
+.fl{font-size:10px;font-weight:700;color:var(--cyan);letter-spacing:1.5px;margin-bottom:4px}
+.fn{font-size:12px;color:var(--text);font-weight:600;margin-bottom:3px}
+.fd{font-size:10px;color:var(--muted);line-height:1.4}
+.cap-row{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.cap-row label{font-size:10px;color:var(--muted);letter-spacing:.8px;text-transform:uppercase;white-space:nowrap}
+.cap-row input{background:var(--bg);border:1px solid var(--border);border-radius:7px;color:var(--text);font-family:'JetBrains Mono',monospace;font-size:13px;padding:9px 12px;outline:none;transition:border-color .2s}
+.cap-row input:focus{border-color:var(--cyan)}
+.cap-row input[type=number]{width:130px}
+.cap-row input[type=date]{width:145px}
+.btn-calc{background:linear-gradient(135deg,rgba(0,212,255,0.2),rgba(0,230,118,0.15));border:1px solid var(--cyan);border-radius:9px;color:var(--cyan);font-family:'Outfit',sans-serif;font-size:13px;font-weight:600;padding:9px 22px;cursor:pointer;letter-spacing:.5px;transition:all .2s}
+.btn-calc:hover{background:linear-gradient(135deg,rgba(0,212,255,0.35),rgba(0,230,118,0.3));box-shadow:0 0 16px rgba(0,212,255,0.2)}
+.btn-sm{background:transparent;border:1px solid var(--border);border-radius:7px;color:var(--muted);font-size:12px;padding:9px 14px;cursor:pointer;font-family:'Outfit',sans-serif;transition:all .2s}
+.btn-sm:hover{border-color:var(--border2);color:var(--text)}
+.btn-pdf{border-color:rgba(0,212,255,0.3);color:var(--cyan)}
+.btn-pdf:hover{background:rgba(0,212,255,0.07)}
+
+/* RESULTS */
+.results{display:none}
+.results.show{display:block}
+.stats3{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;margin-bottom:18px}
+.scard{background:var(--bg2);border:1px solid var(--border);border-radius:12px;padding:16px;position:relative;overflow:hidden}
+.scard::after{content:'';position:absolute;bottom:0;left:0;right:0;height:2px}
+.scard.gc::after{background:linear-gradient(90deg,var(--green),transparent)}
+.scard.ac::after{background:linear-gradient(90deg,var(--amber),transparent)}
+.scard.cc::after{background:linear-gradient(90deg,var(--cyan),transparent)}
+.slbl{font-size:10px;color:var(--muted);letter-spacing:1.5px;text-transform:uppercase;margin-bottom:8px}
+.sval{font-family:'JetBrains Mono',monospace;font-size:20px;font-weight:500}
+.sval.g{color:var(--green)}.sval.a{color:var(--amber)}.sval.c{color:var(--cyan)}
+.alloc-wrap{display:grid;grid-template-columns:1fr 270px;gap:14px}
+.atable{background:var(--bg2);border:1px solid var(--border);border-radius:12px;overflow:auto}
+.atable table{width:100%;border-collapse:collapse;min-width:480px}
+.atable th{background:var(--bg);font-size:10px;text-transform:uppercase;letter-spacing:1.2px;color:var(--muted);padding:10px 14px;text-align:left;font-weight:500;white-space:nowrap}
+.atable td{padding:13px 14px;font-size:13px;border-top:1px solid var(--border);white-space:nowrap}
+.atable tr:hover td{background:rgba(0,212,255,0.03)}
+.donut-card{background:var(--bg2);border:1px solid var(--border);border-radius:12px;padding:18px;display:flex;flex-direction:column;align-items:center}
+.dw{position:relative;width:170px;height:170px}
+.dc{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);text-align:center}
+.dc-v{font-family:'JetBrains Mono',monospace;font-size:17px;font-weight:500;color:var(--green)}
+.dc-l{font-size:10px;color:var(--muted);margin-top:2px}
+.dleg{margin-top:12px;width:100%}
+.dlr{display:flex;align-items:center;gap:8px;margin-bottom:7px;font-size:12px}
+.dld{width:9px;height:9px;border-radius:2px;flex-shrink:0}
+.dlp{font-family:'JetBrains Mono',monospace;color:var(--cyan);font-size:11px;margin-left:auto}
+
+/* TEMPLATES */
+.tpl-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:12px;margin-bottom:20px}
+.tpl-card{background:var(--bg2);border:1px solid var(--border);border-radius:12px;padding:14px;cursor:pointer;transition:all .2s}
+.tpl-card:hover{border-color:var(--border2);box-shadow:var(--glow)}
+.tpl-tag{font-size:10px;font-weight:600;letter-spacing:1px;text-transform:uppercase;margin-bottom:6px}
+.tpl-name{font-size:13px;font-weight:600;margin-bottom:4px}
+.tpl-desc{font-size:11px;color:var(--muted);line-height:1.5}
+.tpl-mkt{font-size:10px;color:var(--muted);margin-top:8px;font-family:'JetBrains Mono',monospace}
+
+/* HISTORY */
+.htable{background:var(--bg2);border:1px solid var(--border);border-radius:12px;overflow:auto}
+.htable table{width:100%;border-collapse:collapse;min-width:580px}
+.htable th{background:var(--bg);font-size:10px;text-transform:uppercase;letter-spacing:1px;color:var(--muted);padding:10px 14px;text-align:left;font-weight:500}
+.htable td{padding:11px 14px;font-size:12px;border-top:1px solid var(--border);font-family:'JetBrains Mono',monospace}
+.empty{text-align:center;padding:44px;color:var(--muted);font-size:13px}
+.btn-danger{background:transparent;border:1px solid rgba(255,77,106,0.35);border-radius:7px;color:var(--red);font-size:12px;padding:7px 14px;cursor:pointer;font-family:'Outfit',sans-serif;transition:all .2s}
+.btn-danger:hover{background:rgba(255,77,106,0.08)}
+
+/* BACKTEST */
+.btwrap{position:relative;height:250px;margin-bottom:18px}
+.bt4{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-bottom:18px}
+.bttable{background:var(--bg2);border:1px solid var(--border);border-radius:12px;overflow:auto;max-height:290px}
+.bttable table{width:100%;border-collapse:collapse;min-width:560px}
+.bttable th{background:var(--bg);font-size:10px;text-transform:uppercase;letter-spacing:1px;color:var(--muted);padding:9px 14px;text-align:left;font-weight:500;position:sticky;top:0}
+.bttable td{padding:10px 14px;font-size:12px;border-top:1px solid var(--border);font-family:'JetBrains Mono',monospace}
+.pos{color:var(--green)}.neg{color:var(--red)}
+
+/* ONBOARDING TOOLTIP */
+.tip{background:rgba(0,212,255,0.08);border:1px solid rgba(0,212,255,0.2);border-radius:10px;padding:12px 16px;margin-bottom:18px;font-size:13px;color:var(--text);display:flex;align-items:flex-start;gap:10px;line-height:1.6}
+.tip-icon{font-size:16px;flex-shrink:0;margin-top:1px}
+.tip b{color:var(--cyan)}
+
+@media(max-width:700px){
+  .fgrid{grid-template-columns:1fr 1fr}
+  .alloc-wrap{grid-template-columns:1fr}
+  .stats3{grid-template-columns:1fr 1fr}
+  .bt4{grid-template-columns:1fr 1fr}
+  .header{padding:0 14px}
+  .page{padding:14px;padding-bottom:100px}
+  .cap-row{gap:8px}
+  .btn-calc{width:100%;justify-content:center}
+}
+@media print{
+  .header,.tabs,#install-banner,.btn-calc,.btn-sm,#offline-bar{display:none!important}
+  .page{display:block!important;padding:0}
+  body{background:#fff;color:#000}
+}
+</style>
+</head>
+<body>
+
+<div id="offline-bar">⚠ You are offline — app running from cache</div>
+
+<div id="install-banner">
+  <p>Install <span>AlphaBlend Pro</span> on your device</p>
+  <div style="display:flex;gap:8px">
+    <button class="install-btn" id="ibtn">＋ Install App</button>
+    <button class="dismiss-x" onclick="document.getElementById('install-banner').classList.remove('show')">✕</button>
+  </div>
+</div>
+
+<!-- HEADER -->
+<div class="header">
+  <div class="logo-wrap">
+    <div class="logo-icon">α</div>
+    <div>
+      <div class="logo-text">AlphaBlend Pro</div>
+      <div class="logo-sub">Capital Allocator</div>
+    </div>
+  </div>
+  <div class="header-right">
+    <span class="hbadge"><span class="live-dot"></span>LIVE</span>
+    <span class="hbadge" id="spx-badge">SPX —</span>
+  </div>
+</div>
+
+<!-- TABS -->
+<div class="tabs">
+  <div class="tab active" onclick="showTab('allocator',this)">⚡ Allocator</div>
+  <div class="tab" onclick="showTab('templates',this)">📋 Templates</div>
+  <div class="tab" onclick="showTab('backtest',this)">📈 Backtest</div>
+  <div class="tab" onclick="showTab('history',this)">🗂 History</div>
+</div>
+
+<!-- ══ ALLOCATOR ══ -->
+<div class="page active" id="tab-allocator">
+
+  <div class="tip">
+    <span class="tip-icon">💡</span>
+    <span><b>Getting started:</b> Configure 3–4 trading strategies below, pick an allocation formula, enter your capital and hit Calculate. Each strategy gets a performance score (A–D) based on its risk/reward profile.</span>
+  </div>
+
+  <div id="alert-bar" class="alert-bar">
+    <span style="font-size:16px;flex-shrink:0">⚠</span>
+    <div><strong>Risk Warnings</strong><ul id="alert-list"></ul></div>
+  </div>
+
+  <div class="sec-title">Strategy Configuration</div>
+  <div class="strategy-grid" id="sgrid"></div>
+
+  <div class="formula-panel">
+    <div class="sec-title">Allocation Formula</div>
+    <div class="fgrid" id="fgrid"></div>
+    <div class="cap-row">
+      <label>Capital ($)</label>
+      <input type="number" id="cap" value="100000" min="100" step="1000">
+      <label>Date</label>
+      <input type="date" id="dt" style="width:145px">
+      <button class="btn-calc" onclick="calculate()">⚡ Calculate Allocation</button>
+      <button class="btn-sm btn-pdf" onclick="window.print()">⬇ Export PDF</button>
+      <button class="btn-sm" onclick="resetDemo()">↺ Reset</button>
+    </div>
+  </div>
+
+  <div class="results" id="results">
+    <div class="sec-title">Allocation Results</div>
+    <div class="stats3">
+      <div class="scard gc"><div class="slbl">Blended Expected Return</div><div class="sval g" id="r-ret">—</div></div>
+      <div class="scard ac"><div class="slbl">Weighted Risk Score</div><div class="sval a" id="r-risk">—</div></div>
+      <div class="scard cc"><div class="slbl">Weighted Sharpe Ratio</div><div class="sval c" id="r-sharpe">—</div></div>
+    </div>
+    <div class="alloc-wrap">
+      <div class="atable">
+        <table>
+          <thead><tr><th>Strategy</th><th>Market</th><th>Score</th><th>Weight</th><th>Allocation</th><th>Risk</th><th>Exp. Return</th></tr></thead>
+          <tbody id="atbody"></tbody>
+        </table>
+      </div>
+      <div class="donut-card">
+        <div class="sec-title" style="align-self:flex-start;margin-bottom:10px">Capital Split</div>
+        <div class="dw"><canvas id="dc"></canvas><div class="dc"><div class="dc-v" id="dtotal">—</div><div class="dc-l">TOTAL</div></div></div>
+        <div class="dleg" id="dleg"></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ══ TEMPLATES ══ -->
+<div class="page" id="tab-templates">
+  <div class="tip"><span class="tip-icon">📋</span><span><b>Strategy Templates:</b> Click any template to load it as one of your strategies. Mix and match across global markets.</span></div>
+  <div class="sec-title">US Markets</div>
+  <div class="tpl-grid" id="tpl-us"></div>
+  <div class="sec-title">Global Markets</div>
+  <div class="tpl-grid" id="tpl-global"></div>
+  <div class="sec-title">Crypto &amp; Commodities</div>
+  <div class="tpl-grid" id="tpl-alt"></div>
+</div>
+
+<!-- ══ BACKTEST ══ -->
+<div class="page" id="tab-backtest">
+  <div class="tip"><span class="tip-icon">📈</span><span><b>30-Day Simulation:</b> Simulates your current strategy mix with realistic daily noise. Not financial advice — for educational purposes only.</span></div>
+  <div class="bt4" id="btstats"></div>
+  <div class="btwrap"><canvas id="btc"></canvas></div>
+  <div class="bttable">
+    <table>
+      <thead><tr><th>Day</th><th>Date</th><th>Daily Return</th><th>Cumulative</th><th>Top Strategy</th><th>Signal</th></tr></thead>
+      <tbody id="bttbody"></tbody>
+    </table>
+  </div>
+</div>
+
+<!-- ══ HISTORY ══ -->
+<div class="page" id="tab-history">
+  <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:14px">
+    <span style="font-size:13px;color:var(--muted)">All runs stored locally on this device.</span>
+    <button class="btn-danger" onclick="clearHistory()">✕ Clear All</button>
+  </div>
+  <div class="htable">
+    <table>
+      <thead><tr><th>Date</th><th>Formula</th><th>Capital</th><th>Top Strategy</th><th>Return</th><th>Risk</th></tr></thead>
+      <tbody id="htbody"></tbody>
+    </table>
+  </div>
+</div>
+
+<script>
+const C=['#00D4FF','#00E676','#FFB300','#FF4D6A','#A78BFA','#FF6B9D','#00BFA5','#FF8C42'];
+
+const FORMULAS=[
+  {id:'equal', label:'A', name:'Equal Weight',     desc:'Capital ÷ N strategies'},
+  {id:'risk',  label:'B', name:'Risk-Adjusted',    desc:'Inverse volatility weight'},
+  {id:'kelly', label:'C', name:'Kelly Criterion',  desc:'f*=W−(1−W)/R, max 40%'},
+  {id:'sharpe',label:'D', name:'Sharpe-Weighted',  desc:'Weight ∝ Sharpe ratio'},
+];
+
+const DEMO=[
+  {name:'S&P Momentum',      market:'S&P 500 (US)',   winRate:62,risk:5,sharpe:1.4,expReturn:0.8,  active:true},
+  {name:'Mean Reversion',    market:'S&P 500 (US)',   winRate:58,risk:4,sharpe:1.1,expReturn:0.5,  active:true},
+  {name:'Volatility Breakout',market:'NASDAQ (US)',   winRate:55,risk:7,sharpe:0.9,expReturn:1.2,  active:true},
+  {name:'Gold Trend Follow', market:'Gold (Commodity)',winRate:60,risk:3,sharpe:1.6,expReturn:0.6, active:true},
+];
+
+const TEMPLATES={
+  us:[
+    {name:'S&P 500 Momentum',   market:'S&P 500 (US)',   winRate:62,risk:5,sharpe:1.4,expReturn:0.8,  tag:'US EQUITY',  color:'var(--cyan)',  desc:'Trend-following the S&P 500 index using moving average crossovers'},
+    {name:'NASDAQ Tech Surge',  market:'NASDAQ (US)',    winRate:55,risk:7,sharpe:0.9,expReturn:1.2,  tag:'US TECH',    color:'var(--purple)',desc:'High-beta tech plays on NASDAQ breakout patterns'},
+    {name:'Dow Mean Reversion', market:'Dow Jones (US)', winRate:60,risk:4,sharpe:1.2,expReturn:0.6,  tag:'US BLUE CHIP',color:'var(--green)', desc:'Fade extreme moves on blue chip Dow components'},
+    {name:'Russell Small Cap',  market:'Russell 2000',   winRate:54,risk:6,sharpe:1.0,expReturn:0.9,  tag:'US SMALL CAP',color:'var(--amber)', desc:'Momentum plays on small-cap US equities'},
+  ],
+  global:[
+    {name:'FTSE 100 Breakout',  market:'FTSE 100 (UK)',  winRate:57,risk:5,sharpe:1.1,expReturn:0.7,  tag:'UK EQUITY',  color:'#4FC3F7',desc:'London market breakout trades on FTSE 100 index'},
+    {name:'DAX Trend Follow',   market:'DAX (Germany)',  winRate:59,risk:5,sharpe:1.2,expReturn:0.75, tag:'EU EQUITY',  color:'#FFD54F',desc:'German index trend following with ADX filter'},
+    {name:'Nikkei Momentum',    market:'Nikkei 225 (JP)',winRate:56,risk:6,sharpe:1.05,expReturn:0.85,tag:'JAPAN',      color:'#EF9A9A',desc:'Japanese equities momentum with yen hedge consideration'},
+    {name:'Hang Seng Value',    market:'HSI (HK)',       winRate:53,risk:6,sharpe:0.95,expReturn:0.9, tag:'ASIA',       color:'#CE93D8',desc:'Hong Kong index mean reversion value plays'},
+    {name:'ASX 200 Dividend',   market:'ASX 200 (AU)',   winRate:61,risk:3,sharpe:1.5,expReturn:0.55, tag:'AUSTRALIA',  color:'#80CBC4',desc:'Low volatility dividend-weighted Australian equity strategy'},
+    {name:'Nifty 50 Growth',    market:'Nifty 50 (IN)',  winRate:60,risk:5,sharpe:1.25,expReturn:0.95,tag:'INDIA',      color:'#FFAB40',desc:'Indian large-cap growth momentum on Nifty 50'},
+    {name:'CAC 40 Rotation',    market:'CAC 40 (FR)',    winRate:56,risk:5,sharpe:1.1,expReturn:0.7,  tag:'FRANCE',     color:'#90CAF9',desc:'Sector rotation strategy on French blue chips'},
+    {name:'Shanghai Composite', market:'SSE (China)',    winRate:52,risk:7,sharpe:0.85,expReturn:1.0, tag:'CHINA',      color:'#F48FB1',desc:'Chinese equity momentum with volatility filter'},
+  ],
+  alt:[
+    {name:'Bitcoin Trend',      market:'BTC/USD (Crypto)',winRate:54,risk:9,sharpe:0.8,expReturn:2.0, tag:'CRYPTO',     color:'#FFB300',desc:'Bitcoin trend following with trailing stop-loss'},
+    {name:'Ethereum Breakout',  market:'ETH/USD (Crypto)',winRate:52,risk:9,sharpe:0.75,expReturn:1.8,tag:'CRYPTO',     color:'#9E9E9E',desc:'Ethereum range breakout with volume confirmation'},
+    {name:'Gold Safe Haven',    market:'Gold (Commodity)',winRate:62,risk:3,sharpe:1.7,expReturn:0.55,tag:'COMMODITY',  color:'#FFD700',desc:'Gold as a risk-off hedge and trend follower'},
+    {name:'Crude Oil Momentum', market:'WTI Crude (Commodity)',winRate:55,risk:7,sharpe:0.95,expReturn:1.1,tag:'COMMODITY',color:'#8D6E63',desc:'WTI crude oil momentum with EMA crossover'},
+    {name:'EUR/USD FX Carry',   market:'EUR/USD (Forex)',winRate:58,risk:4,sharpe:1.3,expReturn:0.5,  tag:'FOREX',      color:'#80DEEA',desc:'Euro-dollar carry and momentum hybrid strategy'},
+    {name:'Silver Breakout',    market:'Silver (Commodity)',winRate:56,risk:6,sharpe:1.05,expReturn:0.8,tag:'COMMODITY', color:'#B0BEC5',desc:'Silver price breakout with gold correlation filter'},
+  ]
+};
+
+const MARKETS=['S&P 500 (US)','NASDAQ (US)','Dow Jones (US)','Russell 2000','FTSE 100 (UK)','DAX (Germany)','Nikkei 225 (JP)','HSI (HK)','ASX 200 (AU)','Nifty 50 (IN)','CAC 40 (FR)','SSE (China)','BTC/USD (Crypto)','ETH/USD (Crypto)','Gold (Commodity)','WTI Crude (Commodity)','EUR/USD (Forex)','Silver (Commodity)','Custom'];
+
+let strategies=JSON.parse(JSON.stringify(DEMO));
+let selFormula='kelly';
+let donutChart=null;
+let btChart=null;
+let deferredPrompt=null;
+
+// PWA
+window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();deferredPrompt=e;document.getElementById('install-banner').classList.add('show')});
+window.addEventListener('appinstalled',()=>document.getElementById('install-banner').classList.remove('show'));
+document.getElementById('ibtn').addEventListener('click',async()=>{if(!deferredPrompt)return;deferredPrompt.prompt();const{outcome}=await deferredPrompt.userChoice;if(outcome==='accepted')document.getElementById('install-banner').classList.remove('show');deferredPrompt=null});
+window.addEventListener('online',()=>document.getElementById('offline-bar').classList.remove('show'));
+window.addEventListener('offline',()=>document.getElementById('offline-bar').classList.add('show'));
+if('serviceWorker'in navigator){const b=new Blob([`const C='ab-v2';self.addEventListener('install',e=>{e.waitUntil(caches.open(C).then(c=>c.addAll([location.href])));self.skipWaiting()});self.addEventListener('activate',e=>{e.waitUntil(caches.keys().then(k=>Promise.all(k.filter(x=>x!==C).map(x=>caches.delete(x)))));self.clients.claim()});self.addEventListener('fetch',e=>{e.respondWith(caches.match(e.request).then(r=>r||fetch(e.request).then(res=>{const cl=res.clone();caches.open(C).then(c=>c.put(e.request,cl));return res})))});`],{type:'application/javascript'});navigator.serviceWorker.register(URL.createObjectURL(b)).catch(()=>{})}
+
+function scoreStrategy(s){
+  const kelly=s.winRate/100-(1-s.winRate/100)/Math.max(s.expReturn/100*100,0.01);
+  const composite=(s.sharpe*30)+(kelly*20)+((10-s.risk)*10)+(s.winRate*0.4);
+  if(composite>55)return'A';if(composite>42)return'B';if(composite>30)return'C';return'D';
+}
+
+function renderStrategies(){
+  document.getElementById('sgrid').innerHTML=strategies.map((s,i)=>{
+    const sc=scoreStrategy(s);
+    return`<div class="sc ${s.active?'on':'off'}" id="sc${i}">
+      <div class="sc-head">
+        <input class="sc-name" value="${s.name}" oninput="strategies[${i}].name=this.value">
+        <label class="tog"><input type="checkbox" ${s.active?'checked':''} onchange="togStrat(${i},this.checked)"><span class="tog-s"></span></label>
+      </div>
+      <span class="score-badge score-${sc}" id="sb${i}">Score: ${sc}</span>
+      <div class="frow">
+        <div class="fg"><label>Market</label>
+          <select onchange="strategies[${i}].market=this.value" style="font-size:11px">
+            ${MARKETS.map(m=>`<option ${s.market===m?'selected':''}>${m}</option>`).join('')}
+          </select>
+        </div>
+        <div class="fg"><label>Win Rate (%)</label><input type="number" value="${s.winRate}" min="1" max="99" oninput="strategies[${i}].winRate=+this.value;refreshScore(${i})"></div>
+      </div>
+      <div class="frow">
+        <div class="fg"><label>Exp. Return (%)</label><input type="number" value="${s.expReturn}" min="0.01" step="0.1" oninput="strategies[${i}].expReturn=+this.value;refreshScore(${i})"></div>
+        <div class="fg"><label>Sharpe Ratio</label><input type="number" value="${s.sharpe}" min="0.01" step="0.1" oninput="strategies[${i}].sharpe=+this.value;refreshScore(${i})"></div>
+      </div>
+      <div class="fg">
+        <label>Risk Score (${s.risk}/10)</label>
+        <input type="range" min="1" max="10" value="${s.risk}" style="width:100%;accent-color:var(--cyan);margin:4px 0" oninput="strategies[${i}].risk=+this.value;updateDots(${i},+this.value);refreshScore(${i})">
+        <div class="riskbar" id="rb${i}">${Array.from({length:10},(_,k)=>`<div class="rdot" id="rd${i}_${k}" style="background:${k<s.risk?riskCol(s.risk):''}"></div>`).join('')}</div>
+      </div>
+    </div>`;
+  }).join('');
+}
+
+function riskCol(v){return v<=3?'var(--green)':v<=6?'var(--amber)':'var(--red)'}
+function updateDots(si,v){for(let k=0;k<10;k++){const d=document.getElementById(`rd${si}_${k}`);if(d)d.style.background=k<v?riskCol(v):'var(--bg4)'}}
+function togStrat(i,v){strategies[i].active=v;document.getElementById(`sc${i}`).className=`sc ${v?'on':'off'}`}
+function refreshScore(i){const b=document.getElementById(`sb${i}`);if(b){const sc=scoreStrategy(strategies[i]);b.className=`score-badge score-${sc}`;b.textContent=`Score: ${sc}`}}
+
+function renderFormulas(){
+  document.getElementById('fgrid').innerHTML=FORMULAS.map(f=>`
+    <div class="fbtn ${f.id===selFormula?'sel':''}" onclick="selF('${f.id}')">
+      <div class="fl">MODE ${f.label}</div>
+      <div class="fn">${f.name}</div>
+      <div class="fd">${f.desc}</div>
+    </div>`).join('');
+}
+function selF(id){selFormula=id;renderFormulas()}
+
+function renderTemplates(){
+  const render=(arr,id)=>{
+    document.getElementById(id).innerHTML=arr.map((t,i)=>`
+      <div class="tpl-card" onclick="loadTemplate(${JSON.stringify(t).replace(/"/g,'&quot;')})">
+        <div class="tpl-tag" style="color:${t.color}">${t.tag}</div>
+        <div class="tpl-name">${t.name}</div>
+        <div class="tpl-desc">${t.desc}</div>
+        <div class="tpl-mkt">${t.market} · Win ${t.winRate}% · Sharpe ${t.sharpe}</div>
+      </div>`).join('');
+  };
+  render(TEMPLATES.us,'tpl-us');
+  render(TEMPLATES.global,'tpl-global');
+  render(TEMPLATES.alt,'tpl-alt');
+}
+
+function loadTemplate(t){
+  const slot=strategies.findIndex(s=>!s.active);
+  const idx=slot>=0?slot:strategies.length<4?strategies.length:0;
+  if(strategies.length<4&&slot<0){strategies.push({...t,active:true})}
+  else{strategies[idx]={...t,active:true}}
+  renderStrategies();
+  showTab('allocator',document.querySelector('.tab'));
+  document.querySelectorAll('.tab')[0].classList.add('active');
+}
+
+function weights(active,formula){
+  const n=active.length;if(!n)return[];
+  if(formula==='equal')return active.map(()=>1/n);
+  if(formula==='risk'){const inv=active.map(s=>1/s.risk);const s=inv.reduce((a,b)=>a+b,0);return inv.map(v=>v/s)}
+  if(formula==='kelly'){const raw=active.map(s=>{const W=s.winRate/100,R=s.expReturn/100;return Math.min(Math.max(W-(1-W)/Math.max(R*100,0.01),0),0.4)});const s=raw.reduce((a,b)=>a+b,0);return s>0?raw.map(v=>v/s):active.map(()=>1/n)}
+  if(formula==='sharpe'){const s=active.reduce((a,ss)=>a+ss.sharpe,0);return active.map(s2=>s2.sharpe/s)}
+  return active.map(()=>1/n);
+}
+
+function checkRisks(active,ws,capital){
+  const alerts=[];
+  active.forEach((s,i)=>{
+    if(s.risk>=8)alerts.push(`<li><b>${s.name}</b> has a very high risk score (${s.risk}/10)</li>`);
+    if(ws[i]>0.45)alerts.push(`<li><b>${s.name}</b> receives >45% of capital — consider diversifying</li>`);
+    if(s.winRate<50)alerts.push(`<li><b>${s.name}</b> has sub-50% win rate — review strategy parameters</li>`);
+  });
+  if(active.length<3)alerts.push('<li>Consider adding more strategies for better diversification</li>');
+  const ab=document.getElementById('alert-bar');
+  const al=document.getElementById('alert-list');
+  if(alerts.length){ab.classList.add('show');al.innerHTML=alerts.join('')}
+  else{ab.classList.remove('show')}
+}
+
+function calculate(){
+  const capital=+document.getElementById('cap').value;
+  const active=strategies.filter(s=>s.active);
+  if(!active.length){alert('Enable at least one strategy.');return}
+  const ws=weights(active,selFormula);
+  const rows=active.map((s,i)=>({...s,w:ws[i],alloc:capital*ws[i],exp:capital*ws[i]*s.expReturn/100,score:scoreStrategy(s)}));
+  checkRisks(active,ws,capital);
+  const bRet=rows.reduce((a,r)=>a+r.w*r.expReturn,0);
+  const bRisk=rows.reduce((a,r)=>a+r.w*r.risk,0);
+  const bSharpe=rows.reduce((a,r)=>a+r.w*r.sharpe,0);
+  document.getElementById('r-ret').textContent=`+${bRet.toFixed(3)}%  /  $${(capital*bRet/100).toLocaleString('en-US',{maximumFractionDigits:0})}`;
+  document.getElementById('r-risk').textContent=`${bRisk.toFixed(2)} / 10`;
+  document.getElementById('r-sharpe').textContent=bSharpe.toFixed(3);
+  document.getElementById('atbody').innerHTML=rows.map((r,i)=>`
+    <tr>
+      <td><span style="display:inline-block;width:9px;height:9px;border-radius:2px;background:${C[i]};margin-right:8px"></span>${r.name}</td>
+      <td style="color:var(--muted);font-size:11px">${r.market}</td>
+      <td><span class="score-badge score-${r.score}" style="position:static;display:inline">${r.score}</span></td>
+      <td class="mono" style="color:var(--cyan)">${(r.w*100).toFixed(1)}%</td>
+      <td class="mono" style="color:var(--green)">$${r.alloc.toLocaleString('en-US',{maximumFractionDigits:0})}</td>
+      <td class="mono" style="color:${riskCol(r.risk)}">${r.risk}/10</td>
+      <td class="mono" style="color:var(--green)">+$${r.exp.toLocaleString('en-US',{maximumFractionDigits:0})}</td>
+    </tr>`).join('');
+  document.getElementById('dtotal').textContent='$'+(capital/1000).toFixed(0)+'K';
+  if(donutChart)donutChart.destroy();
+  donutChart=new Chart(document.getElementById('dc'),{type:'doughnut',data:{labels:rows.map(r=>r.name),datasets:[{data:rows.map(r=>r.alloc),backgroundColor:rows.map((_,i)=>C[i]),borderWidth:0,hoverOffset:4}]},options:{responsive:true,maintainAspectRatio:false,cutout:'70%',plugins:{legend:{display:false},tooltip:{callbacks:{label:c=>' '+c.label+': $'+(+c.raw).toLocaleString('en-US',{maximumFractionDigits:0})}}}}});
+  document.getElementById('dleg').innerHTML=rows.map((r,i)=>`<div class="dlr"><div class="dld" style="background:${C[i]}"></div><span style="flex:1;color:var(--text)">${r.name}</span><span class="dlp">${(r.w*100).toFixed(1)}%</span></div>`).join('');
+  document.getElementById('results').classList.add('show');
+  const hist=JSON.parse(localStorage.getItem('ab_hist')||'[]');
+  hist.unshift({date:document.getElementById('dt').value,formula:FORMULAS.find(f=>f.id===selFormula).name,capital,bRet:bRet.toFixed(3),top:[...rows].sort((a,b)=>b.alloc-a.alloc)[0].name,bRisk:bRisk.toFixed(2),strategies:active.map(s=>s.name).join(', ')});
+  localStorage.setItem('ab_hist',JSON.stringify(hist.slice(0,60)));
+}
+
+function loadHistory(){
+  const hist=JSON.parse(localStorage.getItem('ab_hist')||'[]');
+  const tb=document.getElementById('htbody');
+  if(!hist.length){tb.innerHTML=`<tr><td colspan="6"><div class="empty">No runs yet — calculate an allocation to start tracking.</div></td></tr>`;return}
+  tb.innerHTML=hist.map(h=>`<tr><td>${h.date}</td><td>${h.formula}</td><td>$${(+h.capital).toLocaleString()}</td><td>${h.top}</td><td class="pos">+${h.bRet}%</td><td style="color:${+h.bRisk<=4?'var(--green)':+h.bRisk<=6?'var(--amber)':'var(--red)'}">${h.bRisk}/10</td></tr>`).join('');
+}
+function clearHistory(){if(confirm('Clear all history?')){localStorage.removeItem('ab_hist');loadHistory()}}
+function resetDemo(){strategies=JSON.parse(JSON.stringify(DEMO));selFormula='kelly';renderStrategies();renderFormulas();document.getElementById('results').classList.remove('show');document.getElementById('alert-bar').classList.remove('show')}
+
+function runBacktest(){
+  const active=strategies.filter(s=>s.active);
+  if(!active.length)return;
+  const ws=weights(active,selFormula);
+  const today=new Date();
+  const rows=[];const cumData=[];let cum=0;
+  for(let d=29;d>=0;d--){
+    const date=new Date(today);date.setDate(today.getDate()-d);
+    const noise=(Math.random()-.44)*.9;
+    const daily=active.reduce((a,s,i)=>a+ws[i]*s.expReturn,0)+noise;
+    cum+=daily;
+    const topI=ws.indexOf(Math.max(...ws));
+    const signal=daily>0.8?'🟢 Strong':daily>0.3?'🟡 Mild':daily>0?'🔵 Weak':'🔴 Loss';
+    rows.push({day:30-d,date:date.toISOString().split('T')[0],daily,cum,top:active[topI].name,signal});
+    cumData.push(+cum.toFixed(3));
+  }
+  const avgD=rows.reduce((a,r)=>a+r.daily,0)/30;
+  const maxDD=Math.min(...cumData);
+  const wins=rows.filter(r=>r.daily>0).length;
+  const tot=cumData[cumData.length-1];
+  document.getElementById('btstats').innerHTML=[
+    ['Total Return',`${tot>=0?'+':''}${tot.toFixed(2)}%`,'g'],
+    ['Avg Daily',`${avgD>=0?'+':''}${avgD.toFixed(3)}%`,'c'],
+    ['Max Drawdown',`${maxDD.toFixed(2)}%`,'a'],
+    ['Win Days',`${wins}/30`,'g'],
+  ].map(([l,v,c])=>`<div class="scard"><div class="slbl">${l}</div><div class="sval ${c}">${v}</div></div>`).join('');
+  if(btChart)btChart.destroy();
+  btChart=new Chart(document.getElementById('btc'),{type:'line',data:{labels:rows.map(r=>r.date.slice(5)),datasets:[{label:'Cum Return %',data:cumData,borderColor:'#00D4FF',backgroundColor:'rgba(0,212,255,0.06)',fill:true,tension:0.4,pointRadius:2,pointBackgroundColor:'#00D4FF'},{label:'Daily Return %',data:rows.map(r=>+r.daily.toFixed(3)),borderColor:'rgba(0,230,118,0.5)',backgroundColor:'transparent',tension:0.3,pointRadius:0,borderWidth:1}]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false}},scales:{x:{ticks:{color:'#5A6A85',font:{size:10}},grid:{color:'rgba(255,255,255,0.03)'}},y:{ticks:{color:'#5A6A85',font:{size:10},callback:v=>v.toFixed(1)+'%'},grid:{color:'rgba(255,255,255,0.03)'}}}}});
+  document.getElementById('bttbody').innerHTML=rows.map(r=>`<tr><td>D${r.day}</td><td>${r.date}</td><td class="${r.daily>=0?'pos':'neg'}">${r.daily>=0?'+':''}${r.daily.toFixed(3)}%</td><td class="${r.cum>=0?'pos':'neg'}">${r.cum>=0?'+':''}${r.cum.toFixed(3)}%</td><td style="color:var(--amber)">${r.top}</td><td>${r.signal}</td></tr>`).join('');
+}
+
+function showTab(name,el){
+  document.querySelectorAll('.tab').forEach(t=>t.classList.remove('active'));
+  document.querySelectorAll('.page').forEach(p=>p.classList.remove('active'));
+  document.getElementById('tab-'+name).classList.add('active');
+  if(el)el.classList.add('active');
+  if(name==='backtest')runBacktest();
+  if(name==='history')loadHistory();
+}
+
+// init
+document.getElementById('dt').value=new Date().toISOString().split('T')[0];
+document.getElementById('spx-badge').textContent='SPX ≈ 5,650';
+renderStrategies();
+renderFormulas();
+renderTemplates();
+loadHistory();
+</script>
+</body>
+</html>
